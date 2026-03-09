@@ -4,8 +4,9 @@ from fastapi import FastAPI
 from loguru import logger
 
 from app import Settings
-from app.lifecycle import Lifecycle
+from app.machines import PluginMachine
 from app.routers.root import router
+from app.runtime_config import RuntimeConfig
 
 _logger = logger.bind(classname="Main")
 
@@ -14,17 +15,17 @@ _logger = logger.bind(classname="Main")
 async def lifespan(app: FastAPI):
     _logger.info("Starting plugin")
 
-    lifecycle = Lifecycle()
-    app.state.lifecycle = lifecycle
+    runtime_config = RuntimeConfig.from_settings(Settings)
+    app.state.runtime_config = runtime_config
 
-    try:
-        await lifecycle.start()
-        _logger.info("Plugin is ready to serve")
-    except RuntimeError as e:
-        _logger.error(f"Lifecycle failed: {e}")
+    plugin_machine = PluginMachine()
+    app.state.plugin_machine = plugin_machine
+
+    await plugin_machine.start()
 
     yield
 
+    await plugin_machine.shutdown()
     _logger.info("Shutting down plugin")
 
 

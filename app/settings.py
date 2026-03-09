@@ -62,6 +62,13 @@ class _Settings(BaseSettings):
         frozen=True,
     )
 
+    sync_interval_minutes: int = Field(
+        default=60,
+        description="How often to sync data from the source (in minutes)",
+        gt=0,
+        frozen=True,
+    )
+
     @computed_field
     @cached_property
     def plugin_version(self) -> str:
